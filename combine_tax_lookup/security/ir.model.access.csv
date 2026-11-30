@@ -1,0 +1,3 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_combine_tax_lookup_admin,combine.tax.lookup admin,model_combine_tax_lookup,base.group_system,1,1,1,1
+access_combine_tax_lookup_line_admin,combine.tax.lookup.line admin,model_combine_tax_lookup_line,base.group_system,1,1,1,1
