@@ -12,7 +12,12 @@
             </xpath>
             <field name="partner_id" position="after">
                 <field name="x_revision_count" invisible="not x_revision_count"/>
+                <field name="x_revision_open" invisible="1"/>
             </field>
+            <!-- under revision the rate may change even though the (draft) invoice exists -->
+            <xpath expr="//field[@name='order_line']/list/field[@name='price_unit']" position="attributes">
+                <attribute name="readonly">qty_invoiced &gt; 0 and not parent.x_revision_open</attribute>
+            </xpath>
         </field>
     </record>
 </odoo>

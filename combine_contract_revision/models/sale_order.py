@@ -1,6 +1,6 @@
 from markupsafe import Markup
 
-from odoo import Command, _, fields, models
+from odoo import Command, _, api, fields, models
 from odoo.exceptions import UserError
 
 # lets the documents of a revision through combine001's price / quantity locks
@@ -118,7 +118,13 @@ class SaleOrder(models.Model):
                         commands.append(Command.delete(aml.id))
                     continue
                 vals = {'price_unit': line.price_unit, 'discount': line.discount, 'tax_ids': [Command.set(line.tax_ids.ids)]}
-                cap = line.product_uom_id._compute_quantity(line.product_uom_qty, aml.product_uom_id or line.product_uom_id)
+                if aml.product_id != line.product_id:
+                    # item changed during the revision: the invoice line follows the contract line
+                    vals.update({'product_id': line.product_id.id, 'name': line.name, 'product_uom_id': line.product_uom_id.id})
+                    aml_uom = line.product_uom_id
+                else:
+                    aml_uom = aml.product_uom_id or line.product_uom_id
+                cap = line.product_uom_id._compute_quantity(line.product_uom_qty, aml_uom)
                 if aml.quantity > cap:
                     vals['quantity'] = cap
                 commands.append(Command.update(aml.id, vals))
@@ -129,6 +135,15 @@ class SaleOrder(models.Model):
 
 class SaleOrderLine(models.Model):
     _inherit = 'sale.order.line'
+
+    @api.depends('order_id.x_revision_open')
+    def _compute_product_updatable(self):
+        # Odoo locks the item of a line that has delivery moves; under revision those moves are the
+        # reopened (draft) delivery, which follows the contract on confirm - so the item may change
+        super()._compute_product_updatable()
+        for line in self:
+            if line.order_id.x_revision_open and line.state == 'draft' and not line.is_downpayment:
+                line.product_updatable = True
 
     def unlink(self):
         # remember the invoice lines of a contract line removed during a revision, to drop them on resubmit
