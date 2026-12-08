@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_customer_ageing_wizard_form" model="ir.ui.view">
+        <field name="name">combine.customer.ageing.wizard.form</field>
+        <field name="model">combine.customer.ageing.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Customer Invoice Ageing">
+                <group>
+                    <field name="date_as_on"/>
+                    <field name="party_type_ids" widget="many2many_tags" options="{'no_create': true}" placeholder="All party types"/>
+                    <field name="partner_ids" widget="many2many_tags" options="{'no_create': true}" placeholder="All customers"
+                           domain="party_type_ids and [('commercial_partner_id.x_party_type_id', 'in', party_type_ids)] or []"/>
+                </group>
+                <footer>
+                    <button name="action_print" type="object" string="Generate Report" class="btn-primary"/>
+                    <button name="action_print_xlsx" type="object" string="Generate Excel" class="btn-secondary"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_customer_ageing_wizard" model="ir.actions.act_window">
+        <field name="name">Customer Invoice Ageing</field>
+        <field name="res_model">combine.customer.ageing.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <!-- Right below "Partner Ledger Print" (sequence 11), before Party Outstanding (12). -->
+    <menuitem id="menu_customer_ageing_acc"
+              name="Customer Invoice Ageing"
+              action="action_customer_ageing_wizard"
+              parent="account.account_reports_partners_reports_menu"
+              groups="account.group_account_readonly,account.group_account_basic"
+              sequence="11"/>
+</odoo>

@@ -1,0 +1,166 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_report_customer_ageing" model="ir.actions.report">
+        <field name="name">Customer Invoice Ageing</field>
+        <field name="model">combine.customer.ageing.wizard</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">combine_ageing.customer_ageing_document</field>
+        <field name="report_file">combine_ageing.customer_ageing_document</field>
+        <field name="print_report_name">'Customer Invoice Ageing - %s' % (object.date_as_on)</field>
+        <field name="paperformat_id" ref="partner_ledger_qty.paperformat_partner_statement"/>
+        <field name="binding_model_id" eval="False"/>
+    </record>
+
+    <!-- Layout follows the old system's "Customers Invoice Aging (GL Based)"
+         print; look comes from the shared cr_style / cr_header templates. -->
+    <template id="customer_ageing_document">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="wizard_doc">
+                <t t-set="data" t-value="get_ageing_data(wizard_doc)"/>
+                <div class="page cr">
+                    <t t-call="partner_ledger_qty.cr_style"/>
+                    <style>
+                        .cr-tbl tr.bkt td { font-weight: 700; font-style: italic; background: #ffffff; }
+                        .cr-tbl tr.ctl td .k { color: #6b7280; font-weight: 400; padding-right: 4px; }
+                        .cr-tbl tr.ln td.e { border-top: none; border-bottom: none; }
+                        .cr-tbl td.adv { color: #4b5563; font-style: italic; }
+                        .cr-asof { font-size: 12px; margin: -4px 0 8px 0; }
+                        .cr-asof .lbl { color: #6b7280; }
+                        .cr-sum-title { font-size: 13px; font-weight: 700; text-transform: uppercase;
+                                        letter-spacing: .5px; margin: 0 0 6px 0; }
+                    </style>
+                    <t t-call="partner_ledger_qty.cr_header">
+                        <t t-set="cr_title">Customers Invoice Aging (GL Based)</t>
+                        <t t-set="cr_company" t-value="data['company']"/>
+                    </t>
+                    <div class="cr-asof">
+                        <span class="lbl">As on:</span>
+                        <strong t-out="data['as_on']" t-options="{'widget': 'date', 'format': 'dd-MMM-yy'}"/>
+                        <span class="lbl" style="padding-left: 18px;">Branches:</span>
+                        <strong t-out="data['branches']"/>
+                        <t t-if="data['party_types']">
+                            <span class="lbl" style="padding-left: 18px;">Party Types:</span>
+                            <strong t-out="data['party_types']"/>
+                        </t>
+                    </div>
+
+                    <table class="cr-tbl">
+                        <colgroup>
+                            <col style="width: 15%"/>
+                            <col style="width: 8%"/>
+                            <col style="width: 8%"/>
+                            <col style="width: 4%"/>
+                            <col style="width: 7%"/>
+                            <col style="width: 23%"/>
+                            <col style="width: 8.5%"/>
+                            <col style="width: 8.5%"/>
+                            <col style="width: 8.5%"/>
+                            <col style="width: 3.5%"/>
+                            <col style="width: 6%"/>
+                        </colgroup>
+                        <thead>
+                            <tr>
+                                <th>Acc Name</th>
+                                <th>Aging Bucket</th>
+                                <th>Total Out Standing</th>
+                                <th>Invs</th>
+                                <th>Voucher Date</th>
+                                <th>Naration</th>
+                                <th>Invoice Amount</th>
+                                <th>Amount Applied</th>
+                                <th>Un Paid Amt</th>
+                                <th>Age</th>
+                                <th>Invoice Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <t t-foreach="data['customers']" t-as="cust">
+                                <tr class="ctl">
+                                    <td><span t-out="cust['partner'].name"/></td>
+                                    <td colspan="2" class="n"><span class="k">Other Debits</span><span t-out="fmt_amount(cust['other_debits'])"/></td>
+                                    <td colspan="3"><span class="k">Total Unpaid Invs</span><span t-out="cust['inv_count']"/></td>
+                                    <td colspan="2" class="n"><span class="k">Un Paid</span><span t-out="fmt_amount(cust['unpaid'])"/></td>
+                                    <td colspan="3" class="n"><span class="k">GL Balance</span><span t-out="fmt_amount(cust['gl_balance'])"/></td>
+                                </tr>
+                                <t t-foreach="cust['buckets']" t-as="bucket">
+                                    <tr class="bkt">
+                                        <td class="e"/>
+                                        <td class="nw"><span t-out="bucket['label']"/></td>
+                                        <td class="n"><span t-out="fmt_amount(bucket['total'])"/></td>
+                                        <td class="c"><span t-out="bucket['count']"/></td>
+                                        <td colspan="7"/>
+                                    </tr>
+                                    <tr class="ln" t-foreach="bucket['lines']" t-as="ln">
+                                        <td class="e"/>
+                                        <td class="e"/>
+                                        <td class="e"/>
+                                        <td class="e"/>
+                                        <td class="c"><span t-out="ln['date']" t-options="{'widget': 'date', 'format': 'dd-MM-yy'}"/></td>
+                                        <td t-att-class="'adv' if ln['status'] == 'ADVANCE' else ''"><span t-out="ln['narration']"/></td>
+                                        <td class="n"><span t-out="fmt_amount(ln['amount'])"/></td>
+                                        <td class="n"><span t-out="fmt_amount(ln['applied'])"/></td>
+                                        <td class="n"><span t-out="fmt_amount(ln['unpaid'])"/></td>
+                                        <td class="c"><span t-if="ln['age'] is not None" t-out="ln['age']"/></td>
+                                        <td class="c"><span t-out="ln['status']"/></td>
+                                    </tr>
+                                </t>
+                            </t>
+                            <tr class="tot">
+                                <td>TOTAL</td>
+                                <td class="nw">Invoices: <span t-out="data['grand']['count']"/></td>
+                                <td class="n"><span t-out="fmt_amount(data['grand']['unpaid'])"/></td>
+                                <td class="c"><span t-out="data['grand']['count']"/></td>
+                                <td/>
+                                <td>Closing Bal (GL): <span t-out="fmt_amount(data['grand']['gl'])"/></td>
+                                <td class="n"><span t-out="fmt_amount(data['grand']['amount'])"/></td>
+                                <td class="n"><span t-out="fmt_amount(data['grand']['applied'])"/></td>
+                                <td class="n"><span t-out="fmt_amount(data['grand']['unpaid'])"/></td>
+                                <td/>
+                                <td/>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <!-- Summary: one line per customer, buckets side by side. -->
+                    <div style="page-break-before: always;"/>
+                    <t t-call="partner_ledger_qty.cr_header">
+                        <t t-set="cr_title">Ageing Summary</t>
+                        <t t-set="cr_company" t-value="data['company']"/>
+                    </t>
+                    <div class="cr-asof">
+                        <span class="lbl">As on:</span>
+                        <strong t-out="data['as_on']" t-options="{'widget': 'date', 'format': 'dd-MMM-yy'}"/>
+                        <span class="lbl" style="padding-left: 18px;">Branches:</span>
+                        <strong t-out="data['branches']"/>
+                    </div>
+                    <table class="cr-tbl">
+                        <thead>
+                            <tr>
+                                <th style="width: 4%">Sr.</th>
+                                <th style="width: 24%">Customer</th>
+                                <th t-foreach="data['bucket_heads']" t-as="bh"><span t-out="bh[1]"/></th>
+                                <th>Total Unpaid</th>
+                                <th>GL Balance</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr t-foreach="data['customers']" t-as="cust">
+                                <td class="c"><span t-out="cust_index + 1"/></td>
+                                <td><span t-out="cust['partner'].name"/></td>
+                                <td class="n" t-foreach="data['bucket_heads']" t-as="bh"><span t-out="fmt_amount(cust['sums'][bh[0]])"/></td>
+                                <td class="n"><span t-out="fmt_amount(cust['unpaid'])"/></td>
+                                <td class="n"><span t-out="fmt_amount(cust['gl_balance'])"/></td>
+                            </tr>
+                            <tr class="tot">
+                                <td colspan="2" class="c">TOTAL</td>
+                                <td class="n" t-foreach="data['bucket_heads']" t-as="bh"><span t-out="fmt_amount(data['grand'][bh[0]])"/></td>
+                                <td class="n"><span t-out="fmt_amount(data['grand']['unpaid'])"/></td>
+                                <td class="n"><span t-out="fmt_amount(data['grand']['gl'])"/></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </t>
+        </t>
+    </template>
+</odoo>
