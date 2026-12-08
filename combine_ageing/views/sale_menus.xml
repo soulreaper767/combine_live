@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Sales > Reporting: the sales-related reports that were only under
+         Accounting > Reporting. New menu entries pointing to the same
+         actions - the existing menus and reports are not touched. Same
+         groups as the Accounting entries, so nobody sees a menu that
+         would then refuse to open. -->
+    <menuitem id="menu_partner_ledger_print_sale"
+              name="Partner Ledger Print"
+              action="partner_ledger_qty.action_partner_statement_wizard"
+              parent="sale.menu_sale_report"
+              groups="account.group_account_readonly,account.group_account_basic"
+              sequence="55"/>
+    <menuitem id="menu_customer_ageing_sale"
+              name="Customer Invoice Ageing"
+              action="action_customer_ageing_wizard"
+              parent="sale.menu_sale_report"
+              groups="account.group_account_readonly,account.group_account_basic"
+              sequence="56"/>
+    <menuitem id="menu_party_outstanding_sale"
+              name="Party Outstanding Report"
+              action="partner_ledger_qty.action_party_outstanding_wizard"
+              parent="sale.menu_sale_report"
+              groups="account.group_account_readonly,account.group_account_basic"
+              sequence="57"/>
+    <menuitem id="menu_aged_receivable_sale"
+              name="Aged Receivable"
+              action="account_reports.action_account_report_ar"
+              parent="sale.menu_sale_report"
+              groups="account.group_account_readonly,account.group_account_basic"
+              sequence="58"/>
+    <menuitem id="menu_invoice_analysis_sale"
+              name="Invoice Analysis"
+              action="account.action_account_invoice_report_all"
+              parent="sale.menu_sale_report"
+              groups="account.group_account_readonly,account.group_account_basic"
+              sequence="59"/>
+</odoo>
