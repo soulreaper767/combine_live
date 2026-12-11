@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_purchase_analysis_wizard_form" model="ir.ui.view">
+        <field name="name">combine.purchase.analysis.wizard.form</field>
+        <field name="model">combine.purchase.analysis.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Purchase / Receipt Report">
+                <group>
+                    <group string="Report">
+                        <field name="source" widget="radio"/>
+                        <field name="date_from"/>
+                        <field name="date_to"/>
+                        <field name="group_by"/>
+                        <field name="then_by" placeholder="(no second level)"/>
+                        <field name="layout" widget="radio" options="{'horizontal': true}"/>
+                    </group>
+                    <group string="Filters">
+                        <field name="partner_ids" widget="many2many_tags" options="{'no_create': true}" placeholder="All parties"
+                               domain="[('supplier_rank', '&gt;', 0)]"/>
+                        <field name="party_type_ids" widget="many2many_tags" options="{'no_create': true}" placeholder="All party types"/>
+                        <field name="categ_ids" widget="many2many_tags" options="{'no_create': true}" placeholder="All categories (e.g. Stores, Raw Material)"/>
+                        <field name="product_ids" widget="many2many_tags" options="{'no_create': true}" placeholder="All items"
+                               domain="[('purchase_ok', '=', True)]"/>
+                        <field name="purchase_ids" widget="many2many_tags" options="{'no_create': true}" placeholder="All purchase orders"/>
+                        <field name="user_ids" widget="many2many_tags" options="{'no_create': true}" placeholder="All buyers"/>
+                        <field name="tax_filter" widget="radio" options="{'horizontal': true}"/>
+                        <field name="pending_only" invisible="source != 'purchase'"/>
+                    </group>
+                </group>
+                <p class="text-muted small">
+                    GRN and IGP grouping are for the Receipt report, Bill grouping for the Vendor Bills report.
+                    Purchase report dates are PO document dates; Receipt report dates are the day goods were received.
+                </p>
+                <footer>
+                    <button name="action_print" type="object" string="Generate Report" class="btn-primary"/>
+                    <button name="action_print_xlsx" type="object" string="Generate Excel" class="btn-secondary"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_purchase_report" model="ir.actions.act_window">
+        <field name="name">Purchase Report</field>
+        <field name="res_model">combine.purchase.analysis.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="context">{'default_source': 'purchase'}</field>
+    </record>
+    <record id="action_receipt_report" model="ir.actions.act_window">
+        <field name="name">Receipt Report</field>
+        <field name="res_model">combine.purchase.analysis.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="context">{'default_source': 'receipt', 'default_group_by': 'grn'}</field>
+    </record>
+    <record id="action_bill_report" model="ir.actions.act_window">
+        <field name="name">Vendor Bills Report</field>
+        <field name="res_model">combine.purchase.analysis.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="context">{'default_source': 'bill'}</field>
+    </record>
+
+    <record id="action_report_purchase_analysis" model="ir.actions.report">
+        <field name="name">Purchase / Receipt Report</field>
+        <field name="model">combine.purchase.analysis.wizard</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">combine_purchase_reports.report_purchase_analysis</field>
+        <field name="report_file">combine_purchase_reports.report_purchase_analysis</field>
+        <field name="print_report_name">'%s %s to %s' % ({'purchase': 'Purchase Report', 'receipt': 'Receipt Report', 'bill': 'Vendor Bills Report'}[object.source], object.date_from, object.date_to)</field>
+        <field name="paperformat_id" ref="partner_ledger_qty.paperformat_partner_statement"/>
+        <field name="binding_model_id" eval="False"/>
+    </record>
+    <template id="report_purchase_analysis">
+        <t t-call="web.html_container"><t t-foreach="docs" t-as="doc"><t t-call="partner_ledger_qty.register_doc"/></t></t>
+    </template>
+
+    <menuitem id="menu_purchase_report" name="Purchase Report" parent="purchase.purchase_report_main"
+              action="action_purchase_report" sequence="45"/>
+    <menuitem id="menu_receipt_report" name="Receipt Report" parent="purchase.purchase_report_main"
+              action="action_receipt_report" sequence="46"/>
+    <menuitem id="menu_bill_report" name="Vendor Bills Report" parent="purchase.purchase_report_main"
+              action="action_bill_report" sequence="47"/>
+    <menuitem id="menu_receipt_report_stores" name="Receipt Report" parent="combine_stores.menu_stores_reporting"
+              action="action_receipt_report" sequence="6"/>
+</odoo>
