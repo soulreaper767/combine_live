@@ -185,7 +185,7 @@ class PurchaseAnalysisWizard(models.TransientModel):
         lines = self.env['account.move.line'].search([
             ('company_id', '=', self.env.company.id), ('parent_state', '=', 'posted'),
             ('move_id.move_type', 'in', ('in_invoice', 'in_refund')), ('display_type', '=', 'product'),
-            ('move_id.invoice_date', '>=', self.date_from), ('move_id.invoice_date', '<=', self.date_to),
+            ('move_id.date', '>=', self.date_from), ('move_id.date', '<=', self.date_to),
         ], order='date, move_id, sequence, id')
         out = []
         for line in lines:
@@ -201,10 +201,10 @@ class PurchaseAnalysisWizard(models.TransientModel):
             demand = ''
             if order and 'x_demand_line_id' in line.purchase_line_id._fields and line.purchase_line_id.x_demand_line_id:
                 demand = line.purchase_line_id.x_demand_line_id.demand_id.name
-            keys, labels = self._keys(move.invoice_date, move.partner_id, line.product_id, po=order.name or '',
+            keys, labels = self._keys(move.date, move.partner_id, line.product_id, po=order.name or '',
                                       bill=move.name, demand=demand, buyer=buyer.name if buyer else '')
             out.append({
-                'date': move.invoice_date, 'bill': move.name, 'ref': move.ref or '', 'po': order.name or '-',
+                'date': move.date, 'bill': move.name, 'ref': move.ref or '', 'po': order.name or '-',
                 'party': move.partner_id.commercial_partner_id.display_name,
                 'item': line.product_id.display_name or line.name or '', 'uom': line.product_uom_id.name or '',
                 'qty': sign * line.quantity, 'rate': line.price_subtotal / line.quantity if line.quantity else line.price_unit,

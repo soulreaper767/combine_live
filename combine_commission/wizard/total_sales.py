@@ -43,7 +43,7 @@ class TotalSalesWizard(models.TransientModel):
         types = ('out_invoice', 'out_refund') if self.include_refunds else ('out_invoice',)
         domain = [('move_id.move_type', 'in', types), ('move_id.state', '=', 'posted'), ('display_type', '=', 'product'),
                   ('move_id.company_id', '=', self.env.company.id),
-                  ('move_id.invoice_date', '>=', self.date_from), ('move_id.invoice_date', '<=', self.date_to)]
+                  ('move_id.date', '>=', self.date_from), ('move_id.date', '<=', self.date_to)]
         if self.tax_ids:
             domain.append(('tax_ids', 'in', self.tax_ids.ids))
         if self.user_ids:
@@ -51,7 +51,7 @@ class TotalSalesWizard(models.TransientModel):
         if self.created_by_ids:
             domain.append(('move_id.create_uid', 'in', self.created_by_ids.ids))
         lines = self.env['account.move.line'].search(domain).sorted(
-            lambda l: (l.move_id.invoice_date, l.move_id.name or '', l.id))
+            lambda l: (l.move_id.date, l.move_id.name or '', l.id))
         CL = self.env['combine001.commission.line'].sudo()
         comm = {c.invoice_line_id.id: c for c in CL.search([('invoice_line_id', 'in', lines.ids)])}
         out = []
@@ -73,7 +73,7 @@ class TotalSalesWizard(models.TransientModel):
             incl = line.price_total * sign
             tax_pct = ', '.join('{:g}%'.format(t.amount) for t in line.tax_ids) or _('No tax')
             out.append({
-                'date': move.invoice_date, 'invoice': move.name, 'party': partner.name or '',
+                'date': move.date, 'invoice': move.name, 'party': partner.name or '',
                 'party_key': partner.id, 'item': line.product_id.display_name or line.name or '',
                 'item_key': line.product_id.id or 0, 'uom': line.product_uom_id.name or '',
                 'qty': qty, 'rate': line.price_unit, 'disc_pct': '{:g}%'.format(line.discount) if line.discount else '',
