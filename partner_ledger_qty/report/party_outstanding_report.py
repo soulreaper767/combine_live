@@ -23,9 +23,10 @@ class PartyOutstandingReport(models.AbstractModel):
     Receipts/Payments, Others, Closing, plus last delivery and last
     invoice dates.
 
-    Every amount is read from the party's own receivable (or payable)
-    journal items, split by what produced them, so the columns always
-    reconcile exactly with the books:
+    Every amount is read from the party's journal items on all receivable
+    and payable accounts - the same accounts the Partner Ledger reads, so
+    each party's Closing equals its Partner Ledger balance - split by what
+    produced them:
         Closing = Opening + Net - Receipts/Payments + Others
     - Gross: invoices/bills (tax included - what the party owes)
     - Net: Gross less credit notes
@@ -57,7 +58,8 @@ class PartyOutstandingReport(models.AbstractModel):
         self.env.flush_all()
         self.env.cr.execute(SQL(
             """
-            SELECT p.commercial_partner_id AS partner_id,
+            SELECT aml.partner_id AS partner_id,
+                   BOOL_OR(aml.account_id IN %(side_ids)s) AS on_side,
                    SUM(CASE WHEN aml.date < %(date_from)s THEN aml.balance ELSE 0 END) AS opening,
                    SUM(CASE WHEN aml.date >= %(date_from)s AND am.move_type = %(inv)s
                             THEN aml.balance ELSE 0 END) AS gross,
@@ -75,17 +77,22 @@ class PartyOutstandingReport(models.AbstractModel):
             JOIN account_move am ON am.id = aml.move_id
             JOIN account_journal j ON j.id = aml.journal_id
             JOIN account_account acc ON acc.id = aml.account_id
-            JOIN res_partner p ON p.id = aml.partner_id
             WHERE aml.parent_state = 'posted'
               AND aml.company_id = %(company_id)s
+              AND aml.partner_id IS NOT NULL
               AND aml.account_id IN %(account_ids)s
               AND aml.date <= %(date_to)s
-            GROUP BY p.commercial_partner_id
+            GROUP BY aml.partner_id
             """,
             date_from=date_from, date_to=date_to, company_id=company.id,
-            inv=mode['invoice'], ref=mode['refund'], account_ids=self._party_side_accounts(company, mode),
+            inv=mode['invoice'], ref=mode['refund'],
+            account_ids=self._ledger_accounts(company),
+            side_ids=self._party_side_accounts(company, mode),
         ))
-        sums = {r['partner_id']: r for r in self.env.cr.dictfetchall()}
+        # balances exactly as the Partner Ledger: every receivable and payable
+        # account of the party; a party is listed on the customer (vendor) side
+        # when it has entries on that side's accounts
+        sums = {r['partner_id']: r for r in self.env.cr.dictfetchall() if r['on_side']}
 
         partners = self.env['res.partner'].browse(list(sums))
         if wizard.category_ids:
@@ -158,6 +165,13 @@ class PartyOutstandingReport(models.AbstractModel):
     def _last_dates(self, query):
         self.env.cr.execute(query)
         return dict(self.env.cr.fetchall())
+
+    def _ledger_accounts(self, company):
+        """The accounts the Partner Ledger reads: every receivable and payable
+        account (advances included), so both reports show the same balance."""
+        Account = self.env['account.account'].with_context(active_test=False)
+        return _ids(Account.search([('account_type', 'in', ('asset_receivable', 'liability_payable')),
+                                    ('company_ids', 'in', company.id)]))
 
     def _party_side_accounts(self, company, mode):
         """Accounts making up the customer (vendor) side: debtor (creditor) type
