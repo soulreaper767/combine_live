@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_order_form_contract_close" model="ir.ui.view">
+        <field name="name">sale.order.form.contract.close</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button name="action_open_contract_close" type="object" string="Close Contract"
+                        invisible="state != 'sale' or x_contract_closed" groups="sales_team.group_sale_manager"/>
+                <button name="action_reopen_contract" type="object" string="Reopen Contract"
+                        invisible="not x_contract_closed" groups="sales_team.group_sale_manager"
+                        confirm="Reopen this contract? It will be unlocked and a delivery created again for the quantity still pending."/>
+            </xpath>
+            <xpath expr="//sheet" position="inside">
+                <widget name="web_ribbon" title="Closed" bg_color="text-bg-danger" invisible="not x_contract_closed"/>
+            </xpath>
+            <field name="partner_id" position="after">
+                <field name="x_contract_closed" invisible="1"/>
+            </field>
+            <xpath expr="//page[@name='other_information']" position="inside">
+                <group string="Contract Closed" invisible="not x_contract_closed">
+                    <field name="x_close_reason"/>
+                    <field name="x_closed_by"/>
+                    <field name="x_closed_on"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_order_tree_contract_close" model="ir.ui.view">
+        <field name="name">sale.order.list.contract.close</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//list" position="inside">
+                <field name="x_contract_closed" optional="show" string="Closed"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_sales_order_filter_contract_close" model="ir.ui.view">
+        <field name="name">sale.order.search.contract.close</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_sales_order_filter"/>
+        <field name="arch" type="xml">
+            <xpath expr="//search" position="inside">
+                <filter name="contract_closed" string="Closed Contracts" domain="[('x_contract_closed', '=', True)]"/>
+                <filter name="contract_open" string="Open Contracts" domain="[('state', '=', 'sale'), ('x_contract_closed', '=', False)]"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>
