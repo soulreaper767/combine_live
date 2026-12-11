@@ -1,6 +1,6 @@
 {
     'name': 'Combine - Customer Invoice Ageing',
-    'version': '19.0.1.0.0',
+    'version': '19.0.1.0.1',
     'category': 'Accounting/Accounting',
     'summary': 'Customer Invoice Ageing (GL based) as on a date, PDF + Excel; '
                'sales reports also listed under Sales > Reporting',

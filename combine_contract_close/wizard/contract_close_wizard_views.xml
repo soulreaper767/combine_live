@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_contract_close_wizard_form" model="ir.ui.view">
+        <field name="name">combine.contract.close.wizard.form</field>
+        <field name="model">combine.contract.close.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Close Contract">
+                <p>The pending quantity below will be cancelled on the open deliveries and the contract
+                    locked as Closed. Goods already delivered can still be invoiced.</p>
+                <group>
+                    <field name="order_id"/>
+                    <field name="partner_id"/>
+                </group>
+                <field name="line_ids">
+                    <list>
+                        <field name="product_id"/>
+                        <field name="uom_id"/>
+                        <field name="ordered" sum="Total"/>
+                        <field name="delivered" sum="Total"/>
+                        <field name="pending" sum="Total" decoration-danger="pending &gt; 0"/>
+                        <field name="invoiced" sum="Total"/>
+                        <field name="to_invoice" sum="Total" decoration-warning="to_invoice &gt; 0"/>
+                    </list>
+                </field>
+                <field name="has_to_invoice" invisible="1"/>
+                <div class="alert alert-warning" role="alert" invisible="not has_to_invoice">
+                    Some delivered goods are not invoiced yet - invoice them from the contract as usual.
+                </div>
+                <group>
+                    <field name="reason" required="1" placeholder="Customer's request - letter / email reference, date"/>
+                </group>
+                <footer>
+                    <button name="action_close" type="object" string="Close Contract" class="btn-primary"/>
+                    <button string="Discard" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>
