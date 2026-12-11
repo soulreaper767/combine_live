@@ -24,9 +24,10 @@ def bucket_of(age):
 class CustomerAgeingReport(models.AbstractModel):
     """Customer Invoice Ageing (GL based) as on a date.
 
-    Read from the customer side of the books - the same accounts the
-    Party Outstanding Report uses (receivable accounts plus the customer
-    advance account), posted entries only, up to the as-on date.
+    Read from the same accounts as the Partner Ledger (every receivable and
+    payable account), for customers - parties with entries on the customer
+    side (debtors, customer advances) - posted entries only, up to the
+    as-on date, so each customer's GL balance equals its Partner Ledger.
 
     Per customer, each journal entry nets to one item: a debit item
     (invoice, or "other debit" for anything else) or a credit item
@@ -58,9 +59,13 @@ class CustomerAgeingReport(models.AbstractModel):
         companies = self.env.companies
         company = self.env.company
         as_on = wizard.date_as_on
-        account_ids = set()
+        side_ids, account_ids = set(), set()
+        po = self.env['report.partner_ledger_qty.party_outstanding_document']
         for comp in companies:
-            account_ids.update(self._customer_accounts(comp))
+            side_ids.update(self._customer_accounts(comp))
+            # balances read exactly as the Partner Ledger: every receivable and payable account
+            account_ids.update(po._ledger_accounts(comp))
+        side_ids.discard(0)
         account_ids.discard(0)
 
         # raw SQL below: push pending ORM writes first, as Odoo's own reports do
@@ -91,6 +96,17 @@ class CustomerAgeingReport(models.AbstractModel):
         by_partner = {}
         for r in self.env.cr.dictfetchall():
             by_partner.setdefault(r['partner_id'], []).append(r)
+        # customers only: parties with entries on the customer side (debtors, customer advances)
+        self.env.cr.execute(SQL(
+            """
+            SELECT DISTINCT p.commercial_partner_id
+            FROM account_move_line aml
+            JOIN res_partner p ON p.id = aml.partner_id
+            WHERE aml.parent_state = 'posted' AND aml.company_id IN %(company_ids)s
+              AND aml.account_id IN %(side_ids)s AND aml.date <= %(as_on)s
+            """, company_ids=tuple(companies.ids), side_ids=tuple(side_ids) or (0,), as_on=as_on))
+        customers = {r[0] for r in self.env.cr.fetchall()}
+        by_partner = {k: v for k, v in by_partner.items() if k in customers}
 
         partners = self.env['res.partner'].browse(list(by_partner))
         if wizard.partner_ids:

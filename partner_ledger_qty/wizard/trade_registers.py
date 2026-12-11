@@ -31,8 +31,8 @@ class TradeRegisterWizard(models.TransientModel):
             ('parent_state', '=', 'posted'),
             ('move_id.move_type', 'in', types),
             ('display_type', '=', 'product'),
-            ('move_id.invoice_date', '>=', self.date_from),
-            ('move_id.invoice_date', '<=', self.date_to),
+            ('move_id.date', '>=', self.date_from),
+            ('move_id.date', '<=', self.date_to),
         ], order='date, move_id, sequence, id')
         helper = self.env['partner_ledger_qty.voucher.mixin']
         out = []
@@ -46,7 +46,7 @@ class TradeRegisterWizard(models.TransientModel):
             disc = helper._discount_values(line, line.quantity, move.currency_id, move.partner_id)
             gross = disc['_gross']
             out.append({
-                'date': move.invoice_date, 'doc': move.name, 'party': move.partner_id.commercial_partner_id,
+                'date': move.date, 'doc': move.name, 'party': move.partner_id.commercial_partner_id,
                 'product': line.product_id, 'label': line.product_id.display_name or line.name or '',
                 'qty': sign * line.quantity, 'uom': line.product_uom_id.name or '',
                 'rate': gross / line.quantity if line.quantity else 0.0, 'disc_pct': line.discount,

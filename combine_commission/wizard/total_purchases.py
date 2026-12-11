@@ -29,7 +29,7 @@ class TotalPurchasesWizard(models.TransientModel):
         types = ('in_invoice', 'in_refund') if self.include_refunds else ('in_invoice',)
         domain = [('move_id.move_type', 'in', types), ('move_id.state', '=', 'posted'), ('display_type', '=', 'product'),
                   ('move_id.company_id', '=', self.env.company.id),
-                  ('move_id.invoice_date', '>=', self.date_from), ('move_id.invoice_date', '<=', self.date_to)]
+                  ('move_id.date', '>=', self.date_from), ('move_id.date', '<=', self.date_to)]
         if self.tax_ids:
             domain.append(('tax_ids', 'in', self.tax_ids.ids))
         if self.user_ids:
@@ -38,7 +38,7 @@ class TotalPurchasesWizard(models.TransientModel):
             domain.append(('move_id.create_uid', 'in', self.created_by_ids.ids))
         # read with sudo so every internal user can run the report (it is read-only)
         lines = self.env['account.move.line'].sudo().search(domain).sorted(
-            lambda l: (l.move_id.invoice_date, l.move_id.name or '', l.id))
+            lambda l: (l.move_id.date, l.move_id.name or '', l.id))
         PCL = self.env['combine001.purchase.commission.line'].sudo()
         comm = {c.vendor_bill_line_id.id: c for c in PCL.search([('vendor_bill_line_id', 'in', lines.ids)])}
         out = []
@@ -59,7 +59,7 @@ class TotalPurchasesWizard(models.TransientModel):
             ex = line.price_subtotal * sign
             incl = line.price_total * sign
             out.append({
-                'date': move.invoice_date, 'invoice': move.name, 'party': partner.name or '',
+                'date': move.date, 'invoice': move.name, 'party': partner.name or '',
                 'party_key': partner.id, 'item': line.product_id.display_name or line.name or '',
                 'item_key': line.product_id.id or 0, 'uom': line.product_uom_id.name or '',
                 'qty': qty, 'rate': line.price_unit, 'disc_pct': '{:g}%'.format(line.discount) if line.discount else '',
