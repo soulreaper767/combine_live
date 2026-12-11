@@ -27,7 +27,7 @@
                     Some delivered goods are not invoiced yet - invoice them from the contract as usual.
                 </div>
                 <group>
-                    <field name="reason" placeholder="Customer's request - letter / email reference, date"/>
+                    <field name="reason" required="1" placeholder="Customer's request - letter / email reference, date"/>
                 </group>
                 <footer>
                     <button name="action_close" type="object" string="Close Contract" class="btn-primary"/>

@@ -8,7 +8,7 @@ class ContractCloseWizard(models.TransientModel):
 
     order_id = fields.Many2one('sale.order', required=True, readonly=True)
     partner_id = fields.Many2one(related='order_id.partner_id')
-    reason = fields.Text(string='Reason for Closing', required=True,
+    reason = fields.Text(string='Reason for Closing',
                          help="e.g. customer's request (letter / email reference)")
     line_ids = fields.One2many('combine.contract.close.wizard.line', 'wizard_id', readonly=True)
     has_to_invoice = fields.Boolean(compute='_compute_has_to_invoice')

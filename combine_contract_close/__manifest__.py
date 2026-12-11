@@ -1,6 +1,6 @@
 {
     'name': 'Combine - Contract Close',
-    'version': '19.0.1.0.0',
+    'version': '19.0.1.0.1',
     'category': 'Sales/Sales',
     'summary': 'Close a confirmed contract on the customer\'s request: pending deliveries cancelled, contract locked, reason recorded; reopen when needed',
     'description': """
