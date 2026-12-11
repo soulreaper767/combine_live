@@ -147,6 +147,9 @@ class PurchaseAnalysisWizard(models.TransientModel):
         out = []
         for move in moves:
             pol = move.purchase_line_id
+            # purchases only: a PO receipt or a GRN; customer returns and other incoming stock are not purchases
+            if not pol and move.picking_id.id not in grn_by_picking:
+                continue
             order = pol.order_id
             partner = move.picking_id.partner_id or order.partner_id
             if not partner:

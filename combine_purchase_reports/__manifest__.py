@@ -1,6 +1,6 @@
 {
     'name': 'Combine - Purchase & Receipt Reports',
-    'version': '19.0.1.0.0',
+    'version': '19.0.1.0.1',
     'category': 'Inventory/Purchase',
     'summary': 'Purchase, Receipt (GRN) and Vendor Bill reports with any grouping (party, category, item, PO, GRN, IGP, month ...) and every filter',
     'description': """
