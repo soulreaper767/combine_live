@@ -142,7 +142,7 @@ class CustomerAgeingReport(models.AbstractModel):
 
             buckets = []
             sums = {k: 0.0 for k in bucket_keys}
-            for key, label in [b[:2] for b in BUCKETS] + [ADVANCE]:
+            for key, label in [b[:2] for b in reversed(BUCKETS)] + [ADVANCE]:
                 lines = [ln for ln in open_lines if ln['bucket'] == key]
                 if not lines:
                     continue
@@ -178,7 +178,7 @@ class CustomerAgeingReport(models.AbstractModel):
             'party_types': ', '.join(wizard.party_type_ids.mapped('name')),
             'customers': customers,
             'grand': grand,
-            'bucket_heads': [(b[0], b[1]) for b in BUCKETS] + [ADVANCE],
+            'bucket_heads': [(b[0], b[1]) for b in reversed(BUCKETS)] + [ADVANCE],
         }
 
     @staticmethod
